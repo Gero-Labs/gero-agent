@@ -133,6 +133,22 @@ describe('bridge end to end', () => {
     await expect(bridge.call('wallet_status')).rejects.toMatchObject({ code: 'BRIDGE_OUTDATED' });
   });
 
+  it('starts listening once a busy port is free again', async () => {
+    const { bridge: first, port } = await bridgeOn();
+    const second = new GeroBridge({ pairing: { pairingId: PAIRING, port, keyHex: toHex(KEY) }, version: '0.2.0', waitMs: 2_000, answerMs: 2_000, relistenMs: 50 });
+    await second.start();
+    cleanup.push(() => second.close());
+    await expect(second.call('wallet_status')).rejects.toMatchObject({ code: 'PORT_IN_USE' });
+
+    // The old copy ends (an AI app that restarted): the new one takes the port without a restart.
+    first.close();
+    await new Promise(resolve => setTimeout(resolve, 200));
+    const worker = fakeWorker(port);
+    cleanup.push(() => worker.socket.close());
+    expect(await worker.proven).toBe(true);
+    expect(await second.call('wallet_status')).toEqual({ ok: true, result: { wallet: null } });
+  });
+
   it('is not paired without a pairing', async () => {
     const bridge = new GeroBridge({ pairing: null, version: '0.2.0' });
     await bridge.start();

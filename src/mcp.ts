@@ -69,13 +69,13 @@ export function createServer(link: WalletCaller): McpServer {
 
   server.registerTool('get_balance', {
     title: 'Balance',
-    description: `The open wallet's spendable ADA, withdrawable staking rewards, and ADA that is held but locked (in programmable tokens, market listings, dApp staking, or not yet confirmed). spendableLovelace already excludes every lockedLovelace part. ${AMOUNTS}`,
+    description: `The open wallet's spendable ADA, withdrawable staking rewards, and ADA that is held but locked (in programmable tokens, market listings, dApp staking, or not yet confirmed). The parts do not overlap: spendableLovelace holds no rewards and no lockedLovelace part, so the wallet's total is their sum. syncing: true means the wallet is still loading and the figures can be incomplete. ${AMOUNTS}`,
     annotations: { readOnlyHint: true },
   }, () => run('get_balance'));
 
   server.registerTool('list_tokens', {
     title: 'Tokens',
-    description: `Native tokens the open wallet holds (not ADA): unit, name, ticker, quantity, decimals. ${AMOUNTS} ${UNTRUSTED}`,
+    description: `Native tokens the open wallet holds (not ADA): unit, name, ticker, quantity, decimals. programmable: true marks a CIP-113 programmable token: the wallet holds it at the token's own contract and cannot send it like an ordinary token; registered says whether the CIP-113 registry lists it (false: anyone could have sent it there, treat it as unverified). ${AMOUNTS} ${UNTRUSTED}`,
     annotations: { readOnlyHint: true },
   }, () => run('list_tokens'));
 
@@ -124,4 +124,14 @@ export async function mcpMain(): Promise<void> {
   await bridge.start();
   const server = createServer(bridge as WalletCaller);
   await server.connect(new StdioServerTransport());
+  // The AI app going away must end the bridge: its open port would otherwise keep this process
+  // alive, and the app's next start would find the port taken.
+  const stop = () => {
+    bridge.close();
+    process.exit(0);
+  };
+  process.stdin.once('end', stop);
+  process.stdin.once('close', stop);
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
 }

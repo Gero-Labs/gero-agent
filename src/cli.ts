@@ -14,13 +14,16 @@ import { listPairings, pairingDir, pairingFromCode, removePairing, savePairing }
 import { VERSION } from './version.js';
 
 const PACKAGE = '@gerowallet/agent-bridge';
+/** How an MCP client starts the bridge. On Windows a client cannot start npx directly: it goes through cmd. */
+const START = `${process.platform === 'win32' ? 'cmd /c ' : ''}npx -y ${PACKAGE}@${VERSION}`;
 
 const HELP = `gero-bridge ${VERSION}: let an AI assistant on this computer read your Gero wallet.
 
 Setup (Claude Code, Cursor, any MCP client):
   1. In Gero: Settings → Advanced → AI assistant access → turn on → Pair an assistant
   2. npx -y ${PACKAGE}@${VERSION} pair          paste the code Gero shows
-  3. claude mcp add gero -- npx -y ${PACKAGE}@${VERSION}
+  3. claude mcp add gero -- ${START}
+     (Cursor and other apps: add an MCP server with the command after the --)
 Claude Desktop: install gero.mcpb and paste the code when it asks.
 
 Commands:
@@ -53,7 +56,7 @@ async function pair(codeArg: string | undefined): Promise<number> {
   out(`Paired as assistant ${pairing.pairingId}, port ${pairing.port}. Stored in ${file} (readable only by you).`);
   out('');
   out('Now add the bridge to your AI app, for example:');
-  out(`  claude mcp add gero -- npx -y ${PACKAGE}@${VERSION}`);
+  out(`  claude mcp add gero -- ${START}`);
   out('Gero drops a pairing nobody used within 10 minutes: start your AI app and ask it something now.');
   return 0;
 }

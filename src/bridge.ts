@@ -8,8 +8,12 @@
  * replaces the old one (a restarted worker can leave a half-open socket behind), one that does not
  * prove changes nothing.
  *
- * A tool call with no proven connection waits up to `WAIT_FOR_GERO_MS` (the worker re-dials on a
- * 30 s alarm), then fails with `GERO_UNREACHABLE`.
+ * A tool call with no proven connection waits up to `WAIT_FOR_GERO_MS`, then fails with
+ * `GERO_UNREACHABLE`. Gero looks at the port at least every 20 s while its worker runs, and a
+ * stopped worker is woken by a 30 s alarm, so the wait covers one such look with room to start.
+ *
+ * A busy port is tried again every few seconds: an AI app that restarts can start the new bridge
+ * before the old one has let go of the port.
  *
  * Never log a frame, a key or an answer.
  */
@@ -35,7 +39,8 @@ import type { StoredPairing } from './pairingStore.js';
 export const GERO_EXTENSION_ID = 'bgpipimickeadkjlklgciifhnalhdjhe';
 const EXTENSION_ID = /^[a-p]{32}$/;
 
-export const WAIT_FOR_GERO_MS = 30_000;
+export const WAIT_FOR_GERO_MS = 45_000;
+const RELISTEN_MS = 3_000;
 const HANDSHAKE_MS = 10_000;
 const ANSWER_MS = 15_000;
 
@@ -71,12 +76,15 @@ export interface BridgeOptions {
   waitMs?: number;
   answerMs?: number;
   handshakeMs?: number;
+  relistenMs?: number;
   log?: (line: string) => void;
 }
 
 export class GeroBridge {
   private http: Server | null = null;
   private listenError: BridgeErrorCode | null = null;
+  private relisten: ReturnType<typeof setInterval> | null = null;
+  private closed = false;
   private proven: Proven | null = null;
   private handshaking = 0;
   private outdatedMin: string | null = null;
@@ -85,10 +93,29 @@ export class GeroBridge {
 
   constructor(private readonly options: BridgeOptions) {}
 
-  /** Starts listening. Never throws: a busy port is reported on each call instead. */
+  /**
+   * Starts listening. Never throws: a busy port is reported on each call instead, and tried again
+   * in the background until it is free.
+   */
   async start(): Promise<void> {
     const pairing = this.options.pairing;
     if (!pairing) return;
+    await this.listen(pairing);
+    if (this.http || this.closed) return;
+    this.relisten = setInterval(() => {
+      void this.listen(pairing).then(() => {
+        if ((this.http || this.closed) && this.relisten) {
+          clearInterval(this.relisten);
+          this.relisten = null;
+        }
+      });
+    }, this.options.relistenMs ?? RELISTEN_MS);
+    // Never the reason the process stays alive.
+    this.relisten.unref();
+  }
+
+  private async listen(pairing: StoredPairing): Promise<void> {
+    if (this.http || this.closed) return;
     const origins = this.options.origins ?? allowedOrigins();
     const http = createServer((_req, res) => {
       res.writeHead(426).end();
@@ -112,20 +139,32 @@ export class GeroBridge {
     });
     await new Promise<void>((resolve) => {
       http.once('error', (error: NodeJS.ErrnoException) => {
-        this.listenError = error.code === 'EADDRINUSE' ? 'PORT_IN_USE' : 'GERO_UNREACHABLE';
-        this.options.log?.(`gero-bridge: cannot listen on 127.0.0.1:${pairing.port} (${error.code ?? 'error'})`);
+        const code = error.code === 'EADDRINUSE' ? 'PORT_IN_USE' : 'GERO_UNREACHABLE';
+        // Said once, not on every retry.
+        if (this.listenError !== code) this.options.log?.(`gero-bridge: cannot listen on 127.0.0.1:${pairing.port} (${error.code ?? 'error'})`);
+        this.listenError = code;
         resolve();
       });
       http.listen(pairing.port, '127.0.0.1', () => {
-        this.http = http;
+        if (this.closed) {
+          http.close();
+        } else {
+          if (this.listenError) this.options.log?.(`gero-bridge: listening on 127.0.0.1:${pairing.port}`);
+          this.http = http;
+          this.listenError = null;
+        }
         resolve();
       });
     });
   }
 
   close(): void {
+    this.closed = true;
+    if (this.relisten) clearInterval(this.relisten);
+    this.relisten = null;
     this.proven?.socket.close();
     this.http?.close();
+    this.http = null;
   }
 
   connected(): boolean {
@@ -135,8 +174,10 @@ export class GeroBridge {
   async call(method: string, args?: Record<string, unknown>): Promise<AgentResponseBody> {
     const pairing = this.options.pairing;
     if (!pairing) throw new BridgeError('NOT_PAIRED', 'This bridge is not paired. Run `npx -y @gerowallet/agent-bridge pair` with a code from Gero.');
+    // The port may have been freed since the last look (an old copy of the bridge that just ended).
+    if (this.listenError === 'PORT_IN_USE') await this.listen(pairing);
     if (this.listenError === 'PORT_IN_USE') {
-      throw new BridgeError('PORT_IN_USE', `Another program is using port ${pairing.port}, or another copy of the Gero bridge is running. Close it, or pair again in Gero for a new port.`);
+      throw new BridgeError('PORT_IN_USE', `Another program is using port ${pairing.port}, or another copy of the Gero bridge is running with this pairing (a second window or AI app). Close it and ask again, or pair that app separately in Gero.`);
     }
     if (this.outdatedMin) {
       throw new BridgeError('BRIDGE_OUTDATED', `Gero needs bridge ${this.outdatedMin} or newer (this is ${this.options.version}). Update the AI app's Gero entry to @gerowallet/agent-bridge@latest and restart the AI app.`);
