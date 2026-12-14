@@ -1,0 +1,40 @@
+{
+  "manifest_version": "0.3",
+  "name": "gero-wallet",
+  "display_name": "Gero Wallet",
+  "version": "0.2.0",
+  "description": "Lets Claude read your Gero Wallet (balance, tokens, history, a receive address, staking). Read-only.",
+  "long_description": "Gero connects to this extension on your own computer (127.0.0.1); nothing is hosted and nothing leaves your machine except what Claude itself is told. Claude can read only what you allowed when you paired, can lock the wallet, and, if you allow it, can open Gero's own login window for you. It can never send, sign or approve anything. Requires Chrome with Gero running, and AI assistant access turned on in Gero (Settings → Advanced).",
+  "author": { "name": "A.D. Labs", "url": "https://gerowallet.io" },
+  "homepage": "https://gerowallet.io",
+  "license": "Apache-2.0",
+  "server": {
+    "type": "node",
+    "entry_point": "dist/cli.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/cli.js"],
+      "env": { "GERO_PAIRING_CODE": "${user_config.pairing_code}" }
+    }
+  },
+  "user_config": {
+    "pairing_code": {
+      "type": "string",
+      "title": "Pairing code",
+      "description": "From Gero: Settings → Advanced → AI assistant access → Pair an assistant. It starts with gero1:. Anyone with it can read what you allowed until you remove the pairing in Gero.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "tools": [
+    { "name": "wallet_status", "description": "Whether a Gero wallet is open, locked, and readable by Claude." },
+    { "name": "get_balance", "description": "Spendable ADA, rewards and locked ADA." },
+    { "name": "list_tokens", "description": "Native tokens held." },
+    { "name": "list_transactions", "description": "Transactions, newest first (only if allowed)." },
+    { "name": "get_receive_address", "description": "An unused receive address." },
+    { "name": "get_staking", "description": "Delegation and rewards." },
+    { "name": "lock_wallet", "description": "Locks the wallet." },
+    { "name": "request_unlock", "description": "Opens Gero's login window (only if allowed)." }
+  ],
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=20.0.0" } }
+}

@@ -1,14 +1,15 @@
 {
-  "name": "gero-agent",
-  "version": "0.1.0",
-  "description": "Lets an AI assistant on this computer read a Gero Wallet, over MCP and Chrome native messaging. Read-only.",
+  "name": "@gerowallet/agent-bridge",
+  "version": "0.2.0",
+  "description": "Lets an AI assistant on this computer read a Gero Wallet over MCP. Gero connects to it on 127.0.0.1; nothing is hosted. Read-only.",
   "license": "Apache-2.0",
   "type": "module",
   "bin": {
-    "gero-agent": "dist/cli.js"
+    "gero-bridge": "dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "manifest.json"
   ],
   "engines": {
     "node": ">=20"
@@ -17,16 +18,18 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "pack:mcpb": "npm run build && npx -y @anthropic-ai/mcpb pack . gero.mcpb"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@napi-rs/keyring": "2.1.2",
     "@noble/hashes": "2.4.0",
+    "ws": "8.23.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
+    "@types/ws": "8.18.2",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
   }

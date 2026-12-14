@@ -1,0 +1,12 @@
+src/
+scripts/
+*.spec.*
+tsconfig*.json
+README.md
+.git/
+*.mcpb
+node_modules/typescript/
+node_modules/vitest/
+node_modules/@vitest/
+node_modules/vite/
+node_modules/@types/

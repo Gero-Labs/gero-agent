@@ -1,125 +1,142 @@
 /**
- * Runs the real host relay and the real WalletLink against a fake worker that checks MACs the way
- * Gero does. Native messaging is simulated with in-memory streams in place of Chrome's stdin/stdout.
+ * Runs the real bridge on a real loopback port against a fake Gero worker that dials it the way the
+ * extension does (`gerowallet src/chrome/agentBridge/link.ts`): Origin header, handshake, MAC'd
+ * frames.
  */
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { PassThrough } from 'node:stream';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { runHost } from './host.js';
-import { encodeMessage, MessageDecoder } from './nativeMessaging.js';
-import { deriveMacKey, readFrame, readRequestBody, sealFrame, toHex, verifyFrameMac } from './protocol.js';
-import { LinkError, WalletLink } from './walletLink.js';
+import { createServer } from 'node:net';
+import { afterEach, describe, expect, it } from 'vitest';
+import { WebSocket } from 'ws';
+import { BridgeError, GERO_EXTENSION_ID, GeroBridge } from './bridge.js';
+import { deriveMacKey, handshakeMac, readChallenge, readFrame, readRequestBody, sealFrame, toHex, verifyFrameMac } from './protocol.js';
 
 const PAIRING = '0a0b0c0d';
 const SECRET = Uint8Array.from({ length: 16 }, (_, i) => i + 1);
 const KEY = deriveMacKey(SECRET, PAIRING);
-const SESSION_A = 'a'.repeat(32);
-const SESSION_B = 'b'.repeat(32);
+const ORIGIN = `chrome-extension://${GERO_EXTENSION_ID}`;
 
-/** Chrome's side of the native port plus a minimal Gero worker. */
-function fakeWallet(toHost: PassThrough, fromHost: PassThrough) {
-  let session = SESSION_A;
-  let lastSeq = 0;
-  let forgeNext = false;
+async function freePort(): Promise<number> {
+  return new Promise((resolve) => {
+    const server = createServer();
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      server.close(() => resolve(typeof address === 'object' && address ? address.port : 0));
+    });
+  });
+}
+
+interface FakeWorker {
+  socket: WebSocket;
+  seen: string[];
+  proven: Promise<boolean>;
+}
+
+/** Gero's worker: dials, proves the key, checks the bridge's proof, answers wallet_status. */
+function fakeWorker(port: number, options: { key?: Uint8Array; origin?: string; outdated?: boolean } = {}): FakeWorker {
+  const key = options.key ?? KEY;
+  const session = 'a'.repeat(32);
+  const nonceW = 'c'.repeat(64);
   const seen: string[] = [];
-  const decoder = new MessageDecoder();
-  fromHost.on('data', (chunk: Buffer) => {
-    for (const raw of decoder.push(chunk)) {
-      const read = readFrame(raw);
-      if (!read.ok || read.frame.s !== session || !verifyFrameMac(KEY, 'a2w', read.frame) || read.frame.n <= lastSeq) {
+  const socket = new WebSocket(`ws://127.0.0.1:${port}`, { origin: options.origin ?? ORIGIN });
+  let nonceB = '';
+  let lastSeq = 0;
+  let phase: 'challenge' | 'ready' | 'frames' = 'challenge';
+  const proven = new Promise<boolean>((resolve) => {
+    socket.on('error', () => resolve(false));
+    socket.on('close', () => resolve(false));
+    socket.on('message', (data) => {
+      const message = JSON.parse(data.toString());
+      if (phase === 'challenge') {
+        const challenge = readChallenge(message);
+        if (!challenge) return socket.close();
+        nonceB = challenge.nonce;
+        phase = 'ready';
+        socket.send(JSON.stringify({ v: 1, t: 'hello', s: session, nonce: nonceW, mac: handshakeMac(key, 'w', PAIRING, nonceB, session, nonceW) }));
+        return;
+      }
+      if (phase === 'ready') {
+        if (message.mac !== handshakeMac(key, 'b', PAIRING, nonceB, session, nonceW)) return socket.close();
+        phase = 'frames';
+        resolve(true);
+        if (options.outdated) {
+          socket.send(JSON.stringify({ v: 1, t: 'outdated', min: '9.9.9' }));
+          socket.close();
+        }
+        return;
+      }
+      const read = readFrame(message);
+      if (!read.ok || read.frame.s !== session || !verifyFrameMac(key, 'a2w', read.frame) || read.frame.n <= lastSeq) {
         seen.push('rejected');
-        continue;
+        return;
       }
       lastSeq = read.frame.n;
       const body = readRequestBody(read.frame.body);
       seen.push(body?.m ?? '?');
-      const answer = body?.m === 'wallet_status' ? { ok: true, result: { wallet: { locked: false } } } : { ok: false, code: 'SCOPE_DENIED' };
-      const frame = sealFrame(forgeNext ? new Uint8Array(32) : KEY, 'w2a', PAIRING, session, read.frame.n, answer);
-      forgeNext = false;
-      toHost.write(encodeMessage(frame));
-    }
+      const answer = body?.m === 'wallet_status' ? { ok: true, result: { wallet: null } } : { ok: false, code: 'SCOPE_DENIED' };
+      socket.send(JSON.stringify(sealFrame(key, 'w2a', PAIRING, session, read.frame.n, answer)));
+    });
   });
-  return {
-    seen,
-    hello(next = session) {
-      session = next;
-      lastSeq = 0;
-      toHost.write(encodeMessage({ v: 1, t: 'hello', s: session }));
-    },
-    forge() { forgeNext = true; },
-  };
+  return { socket, seen, proven };
 }
 
-describe('host relay and wallet link', () => {
-  let dir: string;
-  let toHost: PassThrough;
-  let fromHost: PassThrough;
-  let stopHost: () => void;
-  let link: WalletLink;
-  let wallet: ReturnType<typeof fakeWallet>;
-  const pairing = () => ({ pairingId: PAIRING, keyHex: toHex(KEY) });
-
-  beforeEach(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'gero-agent-'));
-    process.env.GERO_AGENT_HOME = dir;
-    toHost = new PassThrough();
-    fromHost = new PassThrough();
-    wallet = fakeWallet(toHost, fromHost);
-    const host = await runHost({ stdin: toHost, stdout: fromHost, socket: join(dir, 'agent.sock') });
-    stopHost = host.stop;
-    link = new WalletLink({ socket: join(dir, 'agent.sock'), pairing, helloWaitMs: 500, answerWaitMs: 1_000 });
-  });
-
+describe('bridge end to end', () => {
+  const cleanup: Array<() => void> = [];
   afterEach(() => {
-    link.close();
-    stopHost();
-    rmSync(dir, { recursive: true, force: true });
-    delete process.env.GERO_AGENT_HOME;
+    while (cleanup.length) cleanup.pop()?.();
   });
 
-  it('replays the HELLO to a late client and gets a verified answer', async () => {
-    wallet.hello();
-    await new Promise(resolve => setTimeout(resolve, 20));
-    await expect(link.call('wallet_status')).resolves.toEqual({ ok: true, result: { wallet: { locked: false } } });
-    await expect(link.call('list_transactions', { limit: 5 })).resolves.toEqual({ ok: false, code: 'SCOPE_DENIED' });
-    expect(wallet.seen).toEqual(['wallet_status', 'list_transactions']);
+  async function bridgeOn(waitMs = 2_000) {
+    const port = await freePort();
+    const bridge = new GeroBridge({ pairing: { pairingId: PAIRING, port, keyHex: toHex(KEY) }, version: '0.2.0', waitMs, answerMs: 2_000, handshakeMs: 1_000 });
+    await bridge.start();
+    cleanup.push(() => bridge.close());
+    return { bridge, port };
+  }
+
+  it('answers through a worker that proved the pairing', async () => {
+    const { bridge, port } = await bridgeOn();
+    const worker = fakeWorker(port);
+    cleanup.push(() => worker.socket.close());
+    expect(await worker.proven).toBe(true);
+    expect(await bridge.call('wallet_status')).toEqual({ ok: true, result: { wallet: null } });
+    expect(await bridge.call('get_balance')).toEqual({ ok: false, code: 'SCOPE_DENIED' });
+    expect(worker.seen).toEqual(['wallet_status', 'get_balance']);
   });
 
-  it('refuses an answer with a bad MAC', async () => {
-    wallet.hello();
-    wallet.forge();
-    await expect(link.call('wallet_status')).rejects.toMatchObject({ code: 'BAD_ANSWER' });
+  it('holds a call until Gero dials in', async () => {
+    const { bridge, port } = await bridgeOn();
+    const answer = bridge.call('wallet_status');
+    const worker = fakeWorker(port);
+    cleanup.push(() => worker.socket.close());
+    expect(await answer).toEqual({ ok: true, result: { wallet: null } });
   });
 
-  it('starts sequence numbers again in a new session', async () => {
-    wallet.hello();
-    await link.call('wallet_status');
-    await link.call('wallet_status');
-    wallet.hello(SESSION_B);
-    await new Promise(resolve => setTimeout(resolve, 20));
-    await expect(link.call('wallet_status')).resolves.toMatchObject({ ok: true });
-    expect(wallet.seen).toEqual(['wallet_status', 'wallet_status', 'wallet_status']);
+  it('refuses another origin and a worker without the key', async () => {
+    const { bridge, port } = await bridgeOn(300);
+    const stranger = fakeWorker(port, { origin: 'https://evil.example' });
+    expect(await stranger.proven).toBe(false);
+    const wrongKey = fakeWorker(port, { key: deriveMacKey(new Uint8Array(16), PAIRING) });
+    expect(await wrongKey.proven).toBe(false);
+    await expect(bridge.call('wallet_status')).rejects.toMatchObject({ code: 'GERO_UNREACHABLE' });
   });
 
-  it('says so when Gero has not started a session', async () => {
-    await expect(link.call('wallet_status')).rejects.toMatchObject({ code: 'NO_SESSION' });
+  it('reports a busy port and an outdated bridge', async () => {
+    const { port } = await bridgeOn();
+    const second = new GeroBridge({ pairing: { pairingId: PAIRING, port, keyHex: toHex(KEY) }, version: '0.2.0', waitMs: 300 });
+    await second.start();
+    cleanup.push(() => second.close());
+    await expect(second.call('wallet_status')).rejects.toMatchObject({ code: 'PORT_IN_USE' });
+
+    const { bridge, port: other } = await bridgeOn(300);
+    const worker = fakeWorker(other, { outdated: true });
+    await worker.proven;
+    await new Promise(resolve => setTimeout(resolve, 50));
+    await expect(bridge.call('wallet_status')).rejects.toMatchObject({ code: 'BRIDGE_OUTDATED' });
   });
 
-  it('says so when no host is running', async () => {
-    stopHost();
-    const lonely = new WalletLink({ socket: join(dir, 'agent.sock'), pairing, helloWaitMs: 200 });
-    await expect(lonely.call('wallet_status')).rejects.toBeInstanceOf(LinkError);
-    await expect(lonely.call('wallet_status')).rejects.toMatchObject({ code: 'UNREACHABLE' });
-  });
-
-  it('says so when not paired', async () => {
-    const unpaired = new WalletLink({ socket: join(dir, 'agent.sock'), pairing: () => null });
-    await expect(unpaired.call('wallet_status')).rejects.toMatchObject({ code: 'NOT_PAIRED' });
-  });
-
-  it('refuses a second host on the same socket', async () => {
-    await expect(runHost({ stdin: new PassThrough(), stdout: new PassThrough(), socket: join(dir, 'agent.sock') })).rejects.toThrow(/already running/);
+  it('is not paired without a pairing', async () => {
+    const bridge = new GeroBridge({ pairing: null, version: '0.2.0' });
+    await bridge.start();
+    await expect(bridge.call('wallet_status')).rejects.toBeInstanceOf(BridgeError);
+    await expect(bridge.call('wallet_status')).rejects.toMatchObject({ code: 'NOT_PAIRED' });
   });
 });
