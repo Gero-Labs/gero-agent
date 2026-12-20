@@ -11,6 +11,7 @@
 import { createInterface } from 'node:readline/promises';
 import { mcpMain } from './mcp.js';
 import { listPairings, pairingDir, pairingFromCode, removePairing, savePairing } from './pairingStore.js';
+import { portBlockedHint, probePort } from './port.js';
 import { VERSION } from './version.js';
 
 const PACKAGE = '@gerowallet/agent-bridge';
@@ -50,6 +51,12 @@ async function pair(codeArg: string | undefined): Promise<number> {
   const pairing = pairingFromCode(code);
   if (!pairing) {
     out('That is not a Gero pairing code. It starts with gero1: and has four parts.');
+    return 1;
+  }
+  // Found now, while the person is still at Gero's pairing window, and not at the first question.
+  if (await probePort(pairing.port) === 'blocked') {
+    out(portBlockedHint(pairing.port));
+    out('Nothing was stored.');
     return 1;
   }
   const file = savePairing(pairing);

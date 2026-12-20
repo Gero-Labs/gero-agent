@@ -13,13 +13,15 @@
  * stopped worker is woken by a 30 s alarm, so the wait covers one such look with room to start.
  *
  * A busy port is tried again every few seconds: an AI app that restarts can start the new bridge
- * before the old one has let go of the port.
+ * before the old one has let go of the port. A port this computer refuses (`port.ts`) is tried
+ * again the same way, and a call says so at once: waiting for Gero would end in the wrong advice.
  *
  * Never log a frame, a key or an answer.
  */
 import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { type WebSocket, WebSocketServer } from 'ws';
+import { listenErrorCode, portBlockedHint } from './port.js';
 import {
   AGENT_MAX_FRAME_CHARS,
   AGENT_PROTOCOL_VERSION,
@@ -44,7 +46,7 @@ const RELISTEN_MS = 3_000;
 const HANDSHAKE_MS = 10_000;
 const ANSWER_MS = 15_000;
 
-export type BridgeErrorCode = 'NOT_PAIRED' | 'PORT_IN_USE' | 'GERO_UNREACHABLE' | 'BRIDGE_OUTDATED' | 'TIMEOUT' | 'DISCONNECTED' | 'BAD_ANSWER';
+export type BridgeErrorCode = 'NOT_PAIRED' | 'PORT_IN_USE' | 'PORT_BLOCKED' | 'GERO_UNREACHABLE' | 'BRIDGE_OUTDATED' | 'TIMEOUT' | 'DISCONNECTED' | 'BAD_ANSWER';
 
 export class BridgeError extends Error {
   constructor(readonly code: BridgeErrorCode, message: string) {
@@ -77,12 +79,15 @@ export interface BridgeOptions {
   answerMs?: number;
   handshakeMs?: number;
   relistenMs?: number;
+  /** The HTTP server to listen with (tests: one whose listen the operating system refuses). */
+  createServer?: typeof createServer;
   log?: (line: string) => void;
 }
 
 export class GeroBridge {
   private http: Server | null = null;
   private listenError: BridgeErrorCode | null = null;
+  private listenErrno: string | undefined;
   private relisten: ReturnType<typeof setInterval> | null = null;
   private closed = false;
   private proven: Proven | null = null;
@@ -117,7 +122,7 @@ export class GeroBridge {
   private async listen(pairing: StoredPairing): Promise<void> {
     if (this.http || this.closed) return;
     const origins = this.options.origins ?? allowedOrigins();
-    const http = createServer((_req, res) => {
+    const http = (this.options.createServer ?? createServer)((_req, res) => {
       res.writeHead(426).end();
     });
     const wss = new WebSocketServer({
@@ -139,7 +144,8 @@ export class GeroBridge {
     });
     await new Promise<void>((resolve) => {
       http.once('error', (error: NodeJS.ErrnoException) => {
-        const code = error.code === 'EADDRINUSE' ? 'PORT_IN_USE' : 'GERO_UNREACHABLE';
+        const code = listenErrorCode(error.code);
+        this.listenErrno = error.code;
         // Said once, not on every retry.
         if (this.listenError !== code) this.options.log?.(`gero-bridge: cannot listen on 127.0.0.1:${pairing.port} (${error.code ?? 'error'})`);
         this.listenError = code;
@@ -175,7 +181,8 @@ export class GeroBridge {
     const pairing = this.options.pairing;
     if (!pairing) throw new BridgeError('NOT_PAIRED', 'This bridge is not paired. Run `npx -y @gerowallet/agent-bridge pair` with a code from Gero.');
     // The port may have been freed since the last look (an old copy of the bridge that just ended).
-    if (this.listenError === 'PORT_IN_USE') await this.listen(pairing);
+    if (this.listenError === 'PORT_IN_USE' || this.listenError === 'PORT_BLOCKED') await this.listen(pairing);
+    if (this.listenError === 'PORT_BLOCKED') throw new BridgeError('PORT_BLOCKED', portBlockedHint(pairing.port, this.listenErrno));
     if (this.listenError === 'PORT_IN_USE') {
       throw new BridgeError('PORT_IN_USE', `Another program is using port ${pairing.port}, or another copy of the Gero bridge is running with this pairing (a second window or AI app). Close it and ask again, or pair that app separately in Gero.`);
     }

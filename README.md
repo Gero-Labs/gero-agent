@@ -136,6 +136,7 @@ from the code, never the code itself. The folder and the files are readable only
 | `NOT_PAIRED` (from the bridge) | Run `pair`, or paste the code into the Claude Desktop extension's settings |
 | `GERO_UNREACHABLE` | Open Chrome with Gero, check AI assistant access is on and the pairing is still listed, then ask again |
 | `PORT_IN_USE` | Another copy of the bridge is running with the same pairing (a second window or app). Close it and ask again: the bridge takes the port as soon as it is free. To use two apps at once, pair each one |
+| `PORT_BLOCKED` | This computer does not let a program use the pairing's port (Windows reserves some for Hyper-V, WSL and Docker). In Gero, remove that assistant and pair again: a new pairing gets another port. `pair` checks this before it stores a code |
 | `BRIDGE_OUTDATED` | Update the bridge (`@gerowallet/agent-bridge@latest`, or a newer `gero.mcpb`) and restart the AI app |
 | `NOT_ENABLED` | Turn on AI assistant access in Gero |
 | `LOCKED`, `NO_WALLET` | Unlock or log in to Gero |
