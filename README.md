@@ -93,7 +93,7 @@ bridge; after that, answers are immediate.
 | Tool | You allow it with | What it returns |
 |---|---|---|
 | `wallet_status` | always on | Whether a wallet is open, locked, and readable by this assistant, and why not when it is not |
-| `get_balance` | Balance | Spendable ADA, rewards, and locked ADA by reason. The parts do not overlap. `confirmingLovelace` is inside the spendable figure, not beside it |
+| `get_balance` | Balance | Spendable ADA, rewards, and locked ADA by reason. The parts do not overlap, and the total is all of them, `programmableTokensOutsideStakeLovelace` included. `confirmingLovelace` is inside the spendable figure, not beside it |
 | `list_tokens` | Tokens | Native tokens held; programmable (CIP-113) tokens are marked |
 | `list_transactions` | Transaction history (off by default) | History in pages, with net change and public messages |
 | `get_receive_address` | Receive address | An unused receive address |

@@ -69,7 +69,7 @@ export function createServer(link: WalletCaller): McpServer {
 
   server.registerTool('get_balance', {
     title: 'Balance',
-    description: `The open wallet's spendable ADA, withdrawable staking rewards, and ADA that is held but locked (in programmable tokens, market listings or dApp staking). These parts do not overlap: spendableLovelace holds no rewards and no lockedLovelace part, so the wallet's total is spendableLovelace + withdrawableRewardsLovelace + the lockedLovelace parts. confirmingLovelace is NOT another part: it is the share of spendableLovelace that Gero is still confirming, already counted inside it, so never add it. syncing: true means the wallet is still loading and the figures can be incomplete. ${AMOUNTS}`,
+    description: `The open wallet's spendable ADA, withdrawable staking rewards, and ADA that is held but locked (in programmable tokens, market listings or dApp staking). These parts do not overlap: spendableLovelace holds no rewards and no locked ADA, so the wallet's total is spendableLovelace + withdrawableRewardsLovelace + the lockedLovelace parts + programmableTokensOutsideStakeLovelace. programmableTokensOutsideStakeLovelace is locked ADA as well: it sits with programmable tokens that one of the wallet's payment keys owns, outside the wallet's stake address, so it is in no other figure here and a stake-address balance from an explorer does not show it. confirmingLovelace is NOT another part: it is the share of spendableLovelace that Gero is still confirming, already counted inside it, so never add it. syncing: true means the wallet is still loading and the figures can be incomplete. ${AMOUNTS}`,
     annotations: { readOnlyHint: true },
   }, () => run('get_balance'));
 
