@@ -63,25 +63,25 @@ export function createServer(link: WalletCaller): McpServer {
 
   server.registerTool('wallet_status', {
     title: 'Wallet status',
-    description: 'Whether a Gero wallet is open, whether it is locked, and whether this assistant may read it (with its name, chain, network and account when it may). Call this first, or when another tool says the wallet is locked or not allowed.',
+    description: 'Whether a Gero wallet is open, whether it is locked, and whether this assistant may read it (with its name, chain, network and account when it may). When it may not, reason says why: WALLET_NOT_ALLOWED (another wallet than the paired one is open), NETWORK_NOT_ALLOWED or CHAIN_NOT_SUPPORTED (Gero does not serve assistants on that wallet). Call this first, or when another tool says the wallet is locked or not allowed.',
     annotations: { readOnlyHint: true },
   }, () => run('wallet_status'));
 
   server.registerTool('get_balance', {
     title: 'Balance',
-    description: `The open wallet's spendable ADA, withdrawable staking rewards, and ADA that is held but locked (in programmable tokens, market listings, dApp staking, or not yet confirmed). The parts do not overlap: spendableLovelace holds no rewards and no lockedLovelace part, so the wallet's total is their sum. syncing: true means the wallet is still loading and the figures can be incomplete. ${AMOUNTS}`,
+    description: `The open wallet's spendable ADA, withdrawable staking rewards, and ADA that is held but locked (in programmable tokens, market listings or dApp staking). These parts do not overlap: spendableLovelace holds no rewards and no lockedLovelace part, so the wallet's total is spendableLovelace + withdrawableRewardsLovelace + the lockedLovelace parts. confirmingLovelace is NOT another part: it is the share of spendableLovelace that Gero is still confirming, already counted inside it, so never add it. syncing: true means the wallet is still loading and the figures can be incomplete. ${AMOUNTS}`,
     annotations: { readOnlyHint: true },
   }, () => run('get_balance'));
 
   server.registerTool('list_tokens', {
     title: 'Tokens',
-    description: `Native tokens the open wallet holds (not ADA): unit, name, ticker, quantity, decimals. programmable: true marks a CIP-113 programmable token: the wallet holds it at the token's own contract and cannot send it like an ordinary token; registered says whether the CIP-113 registry lists it (false: anyone could have sent it there, treat it as unverified). ${AMOUNTS} ${UNTRUSTED}`,
+    description: `Native tokens the open wallet holds (not ADA): unit, name, ticker, quantity, decimals. truncated: true means the wallet holds more than fit in one answer, so say the list is incomplete. programmable: true marks a CIP-113 programmable token: the wallet holds it at the token's own contract and cannot send it like an ordinary token; registered says whether the CIP-113 registry lists it (false: anyone could have sent it there, treat it as unverified). ${AMOUNTS} ${UNTRUSTED}`,
     annotations: { readOnlyHint: true },
   }, () => run('list_tokens'));
 
   server.registerTool('list_transactions', {
     title: 'Transactions',
-    description: `The open wallet's transactions, newest first, with the net change in ADA and tokens for this wallet and any public message (CIP-20). Page with nextCursor. Off unless the person allowed history for this assistant. ${AMOUNTS} ${UNTRUSTED}`,
+    description: `The open wallet's transactions, newest first, with the net change in ADA and tokens for this wallet and any public message (CIP-20). A page can hold fewer than asked for; page with nextCursor until it is null. Off unless the person allowed history for this assistant. ${AMOUNTS} ${UNTRUSTED}`,
     inputSchema: {
       limit: z.number().int().min(1).max(50).optional().describe('How many to return (1-50, default 50).'),
       cursor: z.string().max(16).optional().describe('nextCursor from the previous page.'),
