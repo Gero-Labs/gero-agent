@@ -1,6 +1,6 @@
 {
   "name": "@gerowallet/agent-bridge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Lets an AI assistant on this computer read a Gero Wallet over MCP. Gero connects to it on 127.0.0.1; nothing is hosted. Read-only.",
   "license": "Apache-2.0",
   "type": "module",

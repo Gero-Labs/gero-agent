@@ -3,6 +3,7 @@
 Lets an AI assistant on your computer (Claude Desktop, Claude Code, Cursor, any MCP client) read
 your [Gero Wallet](https://gerowallet.io): balance, tokens, history, a receive address, staking. It
 can also lock the wallet and, if you allow it, open Gero's own login window for you.
+Two optional permissions let it compare public swap quotes and read x402 payment status.
 
 It cannot send, sign, swap, stake, export keys or change settings. Gero has no request for any of
 those, so nothing the assistant says can make it do one.
@@ -17,7 +18,13 @@ AI app ──MCP over stdio──► Gero bridge ◄──WebSocket on 127.0.0.1
           (the AI app starts it)          (Gero connects to the bridge)
 ```
 
-- Everything stays on your computer. Nothing is hosted, and there is no account.
+- The MCP bridge runs on your computer. Your AI app may share tool results with its provider.
+- Trading intelligence uses public Cardano mainnet data from Nexus. Gero sends the asset pair,
+  amounts and slippage without a wallet address. These quotes are for research only.
+- In Agentic Wallet, you can inspect an x402 v2 service URL and approve a direct Preprod ADA
+  payment of up to 10 tADA plus fees. The service receives the signed transaction and can
+  submit it even if its reply is lost. Check pending payments with the merchant. The assistant
+  cannot select URLs, pay, retrieve the service response or see payment proofs.
 - Your AI app starts the bridge. The bridge listens on `127.0.0.1` at the port in your pairing
   code, and Gero connects to it. A browser extension cannot listen, so Gero is the one that dials.
 - Before anything is asked, both sides prove they hold the pairing key. After that every request
@@ -98,6 +105,9 @@ bridge; after that, answers are immediate.
 | `list_transactions` | Transaction history (off by default) | History in pages, with net change and public messages |
 | `get_receive_address` | Receive address | An unused receive address |
 | `get_staking` | Staking | Stake key, pool, DRep, rewards |
+| `find_market_assets` | Trading intelligence (off by default) | Mainnet asset units and decimals for a ticker |
+| `compare_swap_quotes` | Trading intelligence (off by default) | Indicative mainnet routes, price impact and fees for up to three sell sizes. Gero sends the public pair, sizes and slippage to Nexus without a wallet address. |
+| `get_x402_status` | x402 status (off by default) | Service host, price, expiry and latest Preprod payment status. Only the person in Gero can choose a URL or pay. |
 | `lock_wallet` | always on | Locks the wallet |
 | `request_unlock` | Ask me to unlock (off by default) | Opens Gero's login window. You type the password there; the assistant never sees it |
 
