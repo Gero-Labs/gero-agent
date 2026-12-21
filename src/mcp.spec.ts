@@ -73,3 +73,25 @@ describe('what the assistant is told about get_balance', () => {
     expect(JSON.parse(first?.text ?? 'null')).toEqual(BALANCE);
   });
 });
+
+/**
+ * The wallet cuts a transaction's token list and its message to keep an entry small, and marks
+ * each cut (`reads.ts` there). The description is where the assistant learns what the marks mean:
+ * unnamed, a transaction that moved 51 tokens is reported as one that moved 50.
+ */
+describe('what the assistant is told about list_transactions', () => {
+  it('names the marks of a cut token list and a cut message', async () => {
+    const server = createServer({ call: async () => ({ ok: true, result: { transactions: [], nextCursor: null } }) });
+    const client = new Client({ name: 'spec', version: '0.0.0' });
+    const [near, far] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(far), client.connect(near)]);
+    try {
+      const { tools } = await client.listTools();
+      const description = tools.find(tool => tool.name === 'list_transactions')?.description ?? '';
+      expect(description).toContain('assetsTruncated: true');
+      expect(description).toContain('messageTruncated: true');
+    } finally {
+      await Promise.all([client.close(), server.close()]);
+    }
+  });
+});

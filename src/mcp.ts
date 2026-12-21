@@ -81,7 +81,7 @@ export function createServer(link: WalletCaller): McpServer {
 
   server.registerTool('list_transactions', {
     title: 'Transactions',
-    description: `The open wallet's transactions, newest first, with the net change in ADA and tokens for this wallet and any public message (CIP-20). A page can hold fewer than asked for; page with nextCursor until it is null. Off unless the person allowed history for this assistant. ${AMOUNTS} ${UNTRUSTED}`,
+    description: `The open wallet's transactions, newest first, with the net change in ADA and tokens for this wallet and any public message (CIP-20). assetsTruncated: true means the transaction moved more tokens than the 50 listed, and messageTruncated: true means its message is cut short: say so, and never present either as complete. A page can hold fewer than asked for; page with nextCursor until it is null. Off unless the person allowed history for this assistant. ${AMOUNTS} ${UNTRUSTED}`,
     inputSchema: {
       limit: z.number().int().min(1).max(50).optional().describe('How many to return (1-50, default 50).'),
       cursor: z.string().max(16).optional().describe('nextCursor from the previous page.'),
