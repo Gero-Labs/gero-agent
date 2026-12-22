@@ -20,13 +20,13 @@ const AMOUNTS = 'Amounts are strings of integers in the smallest unit: lovelace 
 /** What to tell the model (and the person) for each refusal. */
 export const ERROR_HINTS: Readonly<Record<AgentErrorCode, string>> = {
   LOCKED: 'The wallet is locked. Ask the person to unlock Gero, or call request_unlock if allowed.',
-  NOT_ENABLED: 'AI assistant access is off in Gero (Settings → Advanced).',
-  NOT_PAIRED: 'This pairing was removed in Gero. Pair again: Gero, Settings → Advanced → AI assistant access → Pair an assistant.',
+  NOT_ENABLED: 'AI assistant access is off in Gero. The person turns it on in Gero: Agentic Wallet, the MCP access switch.',
+  NOT_PAIRED: 'This pairing was removed in Gero. Pair again: in Gero, open Agentic Wallet and press Pair app.',
   NO_WALLET: 'No wallet is logged in to Gero. Ask the person to log in, or call request_unlock if allowed.',
   WALLET_NOT_ALLOWED: 'The wallet open in Gero is not the one this pairing may read. Ask the person to switch wallets.',
   CHAIN_NOT_SUPPORTED: 'The open wallet is not a Cardano wallet; only Cardano is supported.',
   NETWORK_NOT_ALLOWED: 'Gero does not serve this tool on the open wallet\'s network. The reads work on Cardano Mainnet and Preprod wallets; get_x402_status works on Preprod only.',
-  SCOPE_DENIED: 'The person has not allowed this for this assistant. They can change it in Gero, Settings → Advanced → AI assistant access.',
+  SCOPE_DENIED: 'The person has not allowed this for this assistant. They can change it in Gero, on the Agentic Wallet page, under Paired apps.',
   RATE_LIMITED: 'Too many requests. Wait a minute before asking again.',
   BAD_REQUEST: 'The request was not valid.',
   UNKNOWN_METHOD: 'This version of Gero does not know this tool. Update Gero.',

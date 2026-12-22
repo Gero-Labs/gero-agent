@@ -20,7 +20,7 @@ export function portBlockedHint(port: number, errno?: string): string {
   const refused = errno ? ` (${errno})` : '';
   return `This computer does not let a program listen on port ${port}${refused}. `
     + 'Windows reserves some ports for Hyper-V, WSL and Docker. In Gero, remove this assistant '
-    + '(Settings → Advanced → AI assistant access) and pair again: a new pairing gets another port.';
+    + '(Agentic Wallet, Paired apps) and pair again: a new pairing gets another port.';
 }
 
 export type PortState = 'free' | 'in-use' | 'blocked';
