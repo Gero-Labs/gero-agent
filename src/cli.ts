@@ -21,7 +21,7 @@ const START = `${process.platform === 'win32' ? 'cmd /c ' : ''}npx -y ${PACKAGE}
 const HELP = `gero-bridge ${VERSION}: let an AI assistant on this computer read your Gero wallet.
 
 Setup (Claude Code, Cursor, any MCP client):
-  1. In Gero: Settings → Advanced → AI assistant access → turn on → Pair an assistant
+  1. In Gero: open Agentic Wallet, turn on MCP access, press Pair app
   2. npx -y ${PACKAGE}@${VERSION} pair          paste the code Gero shows
   3. claude mcp add gero -- ${START}
      (Cursor and other apps: add an MCP server with the command after the --)
@@ -42,7 +42,7 @@ function out(line = ''): void {
 async function pair(codeArg: string | undefined): Promise<number> {
   let code = codeArg;
   if (!code) {
-    out('Paste the code Gero showed (Settings → Advanced → AI assistant access → Pair an assistant).');
+    out('Paste the code Gero showed (Agentic Wallet, Pair app).');
     out('Anyone with this code can read what you allowed until you remove the pairing in Gero.');
     const rl = createInterface({ input: process.stdin, output: process.stderr });
     code = await rl.question('Code: ');
@@ -97,7 +97,7 @@ async function main(argv: string[]): Promise<number> {
         out('No such pairing here.');
         return 1;
       }
-      out(`Pairing ${id} forgotten on this computer. Remove it in Gero too (Settings → Advanced → AI assistant access).`);
+      out(`Pairing ${id} forgotten on this computer. Remove it in Gero too (Agentic Wallet, Paired apps).`);
       return 0;
     }
     case 'help':

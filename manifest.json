@@ -4,7 +4,7 @@
   "display_name": "Gero Wallet",
   "version": "0.3.0",
   "description": "Let Claude read selected wallet data, compare public quotes and check x402 status. Claude cannot trade or pay.",
-  "long_description": "Gero connects to this bridge on your own computer (127.0.0.1). Claude can read only what you allow, lock the wallet and, with permission, open Gero's login window. Optional quote requests send asset pairs, amounts and slippage to Nexus without a wallet address. Only you can choose a service and pay in Gero. Claude cannot send, sign or approve anything. Requires Chrome with Gero running and AI assistant access turned on in Gero (Settings → Advanced).",
+  "long_description": "Gero connects to this bridge on your own computer (127.0.0.1). Claude can read only what you allow, lock the wallet and, with permission, open Gero's login window. Optional quote requests send asset pairs, amounts and slippage to Nexus without a wallet address. Only you can choose a service and pay in Gero. Claude cannot send, sign or approve anything. Requires Chrome with Gero running and MCP access turned on in Gero (Agentic Wallet).",
   "author": { "name": "A.D. Labs", "url": "https://gerowallet.io" },
   "homepage": "https://gerowallet.io",
   "license": "Apache-2.0",
@@ -21,7 +21,7 @@
     "pairing_code": {
       "type": "string",
       "title": "Pairing code",
-      "description": "From Gero: Settings → Advanced → AI assistant access → Pair an assistant. It starts with gero1:. Anyone with it can read what you allowed until you remove the pairing in Gero.",
+      "description": "From Gero: open Agentic Wallet and press Pair app. It starts with gero1:. Anyone with it can read what you allowed until you remove the pairing in Gero.",
       "sensitive": true,
       "required": true
     }

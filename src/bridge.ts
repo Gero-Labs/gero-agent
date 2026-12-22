@@ -211,7 +211,7 @@ export class GeroBridge {
         this.waiters = this.waiters.filter(w => w !== done);
         reject(new BridgeError('GERO_UNREACHABLE', this.outdatedMin
           ? `Gero needs a newer bridge (${this.outdatedMin} or later).`
-          : 'Gero did not connect. Open Chrome with Gero, turn on AI assistant access (Settings → Advanced), and check this pairing is still listed there.'));
+          : 'Gero did not connect. Open Chrome with Gero, turn on MCP access on the Agentic Wallet page, and check this pairing is still listed there.'));
       }, this.options.waitMs ?? WAIT_FOR_GERO_MS);
       const done = () => {
         clearTimeout(timer);
