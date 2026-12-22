@@ -3,6 +3,7 @@
  * extension does (`gerowallet src/chrome/agentBridge/link.ts`): Origin header, handshake, MAC'd
  * frames.
  */
+import { createServer as createHttpServer } from 'node:http';
 import { createServer } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
@@ -131,6 +132,76 @@ describe('bridge end to end', () => {
     await worker.proven;
     await new Promise(resolve => setTimeout(resolve, 50));
     await expect(bridge.call('wallet_status')).rejects.toMatchObject({ code: 'BRIDGE_OUTDATED' });
+  });
+
+  it('starts listening once a busy port is free again', async () => {
+    const { bridge: first, port } = await bridgeOn();
+    const second = new GeroBridge({ pairing: { pairingId: PAIRING, port, keyHex: toHex(KEY) }, version: '0.2.0', waitMs: 2_000, answerMs: 2_000, relistenMs: 50 });
+    await second.start();
+    cleanup.push(() => second.close());
+    await expect(second.call('wallet_status')).rejects.toMatchObject({ code: 'PORT_IN_USE' });
+
+    // The old copy ends (an AI app that restarted): the new one takes the port without a restart.
+    first.close();
+    await new Promise(resolve => setTimeout(resolve, 200));
+    const worker = fakeWorker(port);
+    cleanup.push(() => worker.socket.close());
+    expect(await worker.proven).toBe(true);
+    expect(await second.call('wallet_status')).toEqual({ ok: true, result: { wallet: null } });
+  });
+
+  it('names a port this computer refuses, at once and not as Gero being unreachable', async () => {
+    const port = await freePort();
+    const lines: string[] = [];
+    // Windows reserves blocks of the port range (Hyper-V, WSL, Docker): the listen fails with EACCES.
+    const refuse = () => {
+      const server = createHttpServer();
+      server.listen = (() => {
+        queueMicrotask(() => server.emit('error', Object.assign(new Error('listen EACCES'), { code: 'EACCES' })));
+        return server;
+      }) as typeof server.listen;
+      return server;
+    };
+    const bridge = new GeroBridge({ pairing: { pairingId: PAIRING, port, keyHex: toHex(KEY) }, version: '0.2.0', waitMs: 5_000, relistenMs: 10_000, createServer: refuse, log: line => lines.push(line) });
+    await bridge.start();
+    cleanup.push(() => bridge.close());
+
+    const started = Date.now();
+    const error = await bridge.call('wallet_status').catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(BridgeError);
+    expect(error).toMatchObject({ code: 'PORT_BLOCKED' });
+    expect((error as BridgeError).message).toContain(String(port));
+    expect((error as BridgeError).message).toMatch(/pair again/i);
+    // Not after the 5 s it would wait for Gero to dial in.
+    expect(Date.now() - started).toBeLessThan(1_500);
+    expect(lines.join('\n')).toContain('EACCES');
+  });
+
+  it('takes a refused port once the computer lets it', async () => {
+    const port = await freePort();
+    let refusals = 2;
+    const sometimes = () => {
+      const server = createHttpServer();
+      if (refusals-- > 0) {
+        server.listen = (() => {
+          queueMicrotask(() => server.emit('error', Object.assign(new Error('listen EACCES'), { code: 'EACCES' })));
+          return server;
+        }) as typeof server.listen;
+      }
+      return server;
+    };
+    const bridge = new GeroBridge({ pairing: { pairingId: PAIRING, port, keyHex: toHex(KEY) }, version: '0.2.0', waitMs: 2_000, answerMs: 2_000, relistenMs: 10_000, createServer: sometimes });
+    await bridge.start();
+    cleanup.push(() => bridge.close());
+    await expect(bridge.call('wallet_status')).rejects.toMatchObject({ code: 'PORT_BLOCKED' });
+
+    // The next call looks again, as it does for a busy port.
+    const answer = bridge.call('wallet_status');
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const worker = fakeWorker(port);
+    cleanup.push(() => worker.socket.close());
+    expect(await worker.proven).toBe(true);
+    expect(await answer).toEqual({ ok: true, result: { wallet: null } });
   });
 
   it('is not paired without a pairing', async () => {
