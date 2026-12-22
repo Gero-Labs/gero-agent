@@ -8,7 +8,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createServer } from './mcp.js';
+import { createServer, ERROR_HINTS } from './mcp.js';
 
 /** A `get_balance` answer as the wallet builds it (`reads.ts` there): 18 ADA held in all. */
 const BALANCE = {
@@ -90,6 +90,34 @@ describe('what the assistant is told about list_transactions', () => {
       const description = tools.find(tool => tool.name === 'list_transactions')?.description ?? '';
       expect(description).toContain('assetsTruncated: true');
       expect(description).toContain('messageTruncated: true');
+    } finally {
+      await Promise.all([client.close(), server.close()]);
+    }
+  });
+});
+
+/**
+ * Gero serves Cardano Mainnet and Preprod wallets; only the x402 checkout is Preprod only. Told
+ * that the whole connector is "Preprod only", an assistant explains a Mainnet wallet's refused
+ * payment status as the wallet being unsupported, while its other reads work.
+ */
+describe('what the assistant is told about networks', () => {
+  it('names both served networks, and keeps "Preprod only" to the x402 status', async () => {
+    expect(ERROR_HINTS.NETWORK_NOT_ALLOWED).toContain('Mainnet');
+    expect(ERROR_HINTS.NETWORK_NOT_ALLOWED).toContain('Preprod');
+    expect(ERROR_HINTS.NETWORK_NOT_ALLOWED).toContain('get_x402_status');
+    const server = createServer({ call: async () => ({ ok: true, result: {} }) });
+    const client = new Client({ name: 'spec', version: '0.0.0' });
+    const [near, far] = InMemoryTransport.createLinkedPair();
+    await Promise.all([server.connect(far), client.connect(near)]);
+    try {
+      const { tools } = await client.listTools();
+      const x402 = tools.find(tool => tool.name === 'get_x402_status')?.description ?? '';
+      expect(x402).toContain('Preprod only');
+      expect(x402).toContain('NETWORK_NOT_ALLOWED');
+      const quotes = tools.find(tool => tool.name === 'compare_swap_quotes')?.description ?? '';
+      expect(quotes).toContain('Research only');
+      expect(quotes).not.toContain('for a Preprod wallet');
     } finally {
       await Promise.all([client.close(), server.close()]);
     }

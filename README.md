@@ -8,7 +8,7 @@ Two optional permissions let it compare public swap quotes and read x402 payment
 It cannot send, sign, swap, stake, export keys or change settings. Gero has no request for any of
 those, so nothing the assistant says can make it do one.
 
-**Status:** phase 1. Cardano Preprod wallets only, behind Gero's `isAgentAccessEnabled` flag
+**Status:** phase 1. Cardano Mainnet and Preprod wallets (x402 checkout on Preprod only), behind Gero's `isAgentAccessEnabled` flag
 (Gero-Labs/gerowallet#2019).
 
 ## How it works
@@ -22,7 +22,7 @@ AI app ──MCP over stdio──► Gero bridge ◄──WebSocket on 127.0.0.1
 - Trading intelligence uses public Cardano mainnet data from Nexus. Gero sends the asset pair,
   amounts and slippage without a wallet address. These quotes are for research only.
 - In Agentic Wallet, you can inspect an x402 v2 service URL and approve a direct Preprod ADA
-  payment of up to 10 tADA plus fees. The service receives the signed transaction and can
+  payment, within the purchase limit you set there if you set one, plus fees. The service receives the signed transaction and can
   submit it even if its reply is lost. Check pending payments with the merchant. The assistant
   cannot select URLs, pay, retrieve the service response or see payment proofs.
 - Your AI app starts the bridge. The bridge listens on `127.0.0.1` at the port in your pairing
@@ -35,7 +35,7 @@ AI app ──MCP over stdio──► Gero bridge ◄──WebSocket on 127.0.0.1
 
 ## Set up
 
-You need Node 20 or later, and Chrome with Gero and a Cardano Preprod wallet.
+You need Node 20 or later, and Chrome with Gero and a Cardano Mainnet or Preprod wallet.
 
 ### 1. Get a pairing code from Gero
 
@@ -151,7 +151,7 @@ from the code, never the code itself. The folder and the files are readable only
 | `NOT_ENABLED` | Turn on AI assistant access in Gero |
 | `LOCKED`, `NO_WALLET` | Unlock or log in to Gero |
 | `WALLET_NOT_ALLOWED` | Switch Gero to the wallet you paired, or pair this wallet too |
-| `NETWORK_NOT_ALLOWED` | Only Preprod wallets are served for now |
+| `NETWORK_NOT_ALLOWED` | Gero serves Cardano Mainnet and Preprod wallets; `get_x402_status` works on Preprod only |
 | `SCOPE_DENIED` | Tick what the assistant may read on its pairing in Gero |
 | `RATE_LIMITED` | Wait a minute |
 
