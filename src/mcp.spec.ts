@@ -97,15 +97,15 @@ describe('what the assistant is told about list_transactions', () => {
 });
 
 /**
- * Gero serves Cardano Mainnet and Preprod wallets; only the x402 checkout is Preprod only. Told
- * that the whole connector is "Preprod only", an assistant explains a Mainnet wallet's refused
- * payment status as the wallet being unsupported, while its other reads work.
+ * Which networks Gero serves is the wallet's to decide, so the bridge names no list of them: a
+ * list here goes stale. It does say that a Mainnet payment is real ADA, so an assistant never
+ * describes one as a test.
  */
 describe('what the assistant is told about networks', () => {
-  it('names both served networks, and keeps "Preprod only" to the x402 status', async () => {
-    expect(ERROR_HINTS.NETWORK_NOT_ALLOWED).toContain('Mainnet');
-    expect(ERROR_HINTS.NETWORK_NOT_ALLOWED).toContain('Preprod');
-    expect(ERROR_HINTS.NETWORK_NOT_ALLOWED).toContain('get_x402_status');
+  it('names no list of networks, and says which x402 network is real ADA', async () => {
+    expect(ERROR_HINTS.NETWORK_NOT_ALLOWED).not.toMatch(/Mainnet|Preprod|Preview/);
+    expect(ERROR_HINTS.NETWORK_NOT_ALLOWED).toContain('AI assistant access');
+    expect(ERROR_HINTS.NETWORK_NOT_ALLOWED).not.toContain('get_x402_status');
     const server = createServer({ call: async () => ({ ok: true, result: {} }) });
     const client = new Client({ name: 'spec', version: '0.0.0' });
     const [near, far] = InMemoryTransport.createLinkedPair();
@@ -113,11 +113,14 @@ describe('what the assistant is told about networks', () => {
     try {
       const { tools } = await client.listTools();
       const x402 = tools.find(tool => tool.name === 'get_x402_status')?.description ?? '';
-      expect(x402).toContain('Preprod only');
-      expect(x402).toContain('NETWORK_NOT_ALLOWED');
+      expect(x402).not.toContain('Preprod only');
+      expect(x402).toContain('cardano:mainnet is real ADA');
+      expect(x402).toContain('any other network is test ADA');
+      expect(x402).not.toMatch(/preprod|preview/i);
       const quotes = tools.find(tool => tool.name === 'compare_swap_quotes')?.description ?? '';
       expect(quotes).toContain('Research only');
-      expect(quotes).not.toContain('for a Preprod wallet');
+      expect(quotes).not.toMatch(/Preprod|Preview/);
+      expect(quotes).toContain('test network');
     } finally {
       await Promise.all([client.close(), server.close()]);
     }

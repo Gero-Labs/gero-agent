@@ -20,7 +20,7 @@ The npm package is `@gerowallet/agent-bridge`.
 
 - **Gero Wallet in Chrome, with Agentic Wallet in its menu.** Agentic Wallet is being rolled out.
   If your Gero has no such entry yet, your version does not have it.
-- **A Cardano wallet** on Mainnet or Preprod.
+- **A Cardano wallet**, on Mainnet or a test network. Gero lists the networks it serves under Settings, Advanced, AI assistant access.
 - **Node.js 20 or later.**
 - **An AI app that supports MCP**: Claude Desktop, Claude Code, Cursor, or another one.
 
@@ -114,7 +114,7 @@ You can change them or remove the pairing at any time.
 | `get_staking` | Staking | Stake key, pool, DRep, rewards |
 | `find_market_assets` | Trading intelligence (off by default) | Mainnet asset units and decimals for a ticker |
 | `compare_swap_quotes` | Trading intelligence (off by default) | Indicative mainnet routes, price impact and fees for up to three sell sizes. For research only: nothing is traded |
-| `get_x402_status` | x402 offers and payment status (off by default) | Service host, price, expiry and the status of your latest payment. Preprod only |
+| `get_x402_status` | x402 offers and payment status (off by default) | Service host, price, expiry and the status of your latest payment, on the wallet's network |
 | `propose_send` | Propose payments (off by default) | Asks Gero to prepare one ADA payment to one address. You approve or reject it in Gero or on your paired phone |
 | `get_proposal_status` | Propose payments (off by default) | Whether the payment waits for you, was sent, confirmed, rejected or expired, and its transaction id once sent |
 | `lock_wallet` | always on | Locks the wallet |
@@ -127,8 +127,8 @@ After `lock_wallet`, or after you close the login window without unlocking, `req
 refused for 10 minutes.
 
 **About x402.** x402 is a way for a web service to ask for a small payment before it answers. In
-Agentic Wallet you can check such a service and pay it yourself, on Preprod, within the purchase
-limit you set there if you set one. The assistant can read the status only. It cannot choose a
+Agentic Wallet you can check such a service and pay it yourself, within the purchase limit you set
+there if you set one. On a Mainnet wallet that is a payment in real ADA; on a test network it is test ADA. The assistant can read the status only. It cannot choose a
 service, pay, fetch what you bought or see a payment proof.
 
 ### Payments you approve
@@ -199,7 +199,7 @@ only by you.
 | `NOT_ENABLED` | Turn on MCP access in Gero's Agentic Wallet |
 | `LOCKED`, `NO_WALLET` | Unlock or log in to Gero |
 | `WALLET_NOT_ALLOWED` | Switch Gero to the wallet you paired, or pair this wallet too |
-| `NETWORK_NOT_ALLOWED` | Gero serves Cardano Mainnet and Preprod wallets; `get_x402_status` works on Preprod only |
+| `NETWORK_NOT_ALLOWED` | Gero does not serve the open wallet's network. Its settings list the ones it does |
 | `SCOPE_DENIED` | Allow it for this pairing in Gero's Agentic Wallet, under Paired apps |
 | `RATE_LIMITED` | Wait a minute |
 | `NOT_AVAILABLE` | Your Gero has no payment proposals yet |

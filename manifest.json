@@ -35,7 +35,7 @@
     { "name": "get_staking", "description": "Delegation and rewards." },
     { "name": "find_market_assets", "description": "Look up public mainnet asset units by ticker." },
     { "name": "compare_swap_quotes", "description": "Compare indicative Cardano mainnet quotes without trading." },
-    { "name": "get_x402_status", "description": "Read a Preprod service offer and latest payment status without paying." },
+    { "name": "get_x402_status", "description": "Read a service offer and latest payment status without paying." },
     { "name": "propose_send", "description": "Asks Gero to prepare one ADA payment, which only you can approve (only if allowed)." },
     { "name": "get_proposal_status", "description": "What became of a payment Claude proposed." },
     { "name": "lock_wallet", "description": "Locks the wallet." },
