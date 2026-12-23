@@ -33,13 +33,36 @@ describe('proposals', () => {
     return { client, call };
   }
 
+  it('rejects a payment with an unsupported memo before calling Gero', async () => {
+    const { client, call } = await connect();
+    const result = await client.callTool({
+      name: 'propose_send', arguments: { to: ADDRESS, amount: '2000000', memo: 'invoice-12' },
+    }).catch(() => ({ isError: true }));
+    expect(call).not.toHaveBeenCalled();
+    expect(result.isError).toBe(true);
+  });
+
   it('offers the two tools, and marks proposing as something that is not a read', async () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
     const propose = tools.find(tool => tool.name === 'propose_send');
     const status = tools.find(tool => tool.name === 'get_proposal_status');
     expect(propose?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    // Not a closed world: Gero's transaction service builds it, and an approved payment reaches a public network.
+    expect(propose?.annotations?.openWorldHint).not.toBe(false);
     expect(status?.annotations).toMatchObject({ readOnlyHint: true });
+    // A client is told that neither tool takes a field it does not name.
+    expect(propose?.inputSchema).toMatchObject({ additionalProperties: false });
+    expect(status?.inputSchema).toMatchObject({ additionalProperties: false });
+  });
+
+  it('asks Gero nothing for a status request with a field it does not know', async () => {
+    const { client, call } = await connect();
+    const result = await client.callTool({
+      name: 'get_proposal_status', arguments: { proposalId: 'p1', wait: true },
+    }).catch(() => ({ isError: true }));
+    expect(call).not.toHaveBeenCalled();
+    expect(result.isError).toBe(true);
   });
 
   it('passes the recipient and the amount, and nothing else', async () => {
@@ -75,6 +98,15 @@ describe('proposals', () => {
     // Never a second proposal for a payment whose outcome is not known.
     expect(status).toContain('uncertain');
     expect(status).toMatch(/do not propose (it|the payment) again/i);
+    // A payment being sent is not called sent, and only a confirmed one is called paid.
+    expect(status).toMatch(/submitting \([^)]*do not say it was sent/);
+    expect(status).toMatch(/only this means it was paid/);
+    // An unresolved payment stays unresolved, and counted, until the wallet's history decides.
+    expect(status).toMatch(/stays uncertain until the wallet's own history/);
+    expect(status).toMatch(/still counts against the person's limits/);
+    // It is told what a payment cannot carry, and what Gero sends out to prepare one.
+    expect(propose).toMatch(/no memo, note or reference/);
+    expect(propose).toMatch(/Gero's transaction service, before the person answers/);
   });
 
   it('has a hint for every refusal, and none that reveals or probes the owner\'s limits', () => {
@@ -91,6 +123,14 @@ describe('proposals', () => {
       expect(manifest.tools.map(tool => tool.name)).toContain(name);
     }
     expect(readme).not.toMatch(/gerowallet\.io\), read-only\./);
+    const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { description: string };
+    expect(packageJson.description).not.toMatch(/read-only/i);
+    // What a proposed payment sends out, before the owner answered, is said where people read about privacy.
+    const leaves = readme.slice(readme.indexOf('## What leaves your computer'), readme.indexOf('## Commands'));
+    expect(leaves).toMatch(/Payment requests/);
+    expect(leaves).toMatch(/recipient, the amount, your change address and the unspent outputs/);
+    expect(leaves).toMatch(/before you see the request/);
+    expect(manifest.long_description).toMatch(/proposed payment, Gero sends the recipient/);
     expect(readme).toMatch(/cannot\*\* sign or send/);
     for (const textOf of [manifest.description, manifest.long_description]) expect(textOf).not.toMatch(/cannot (trade or pay|send, sign or approve)/);
   });

@@ -4,7 +4,7 @@
   "display_name": "Gero Wallet",
   "version": "0.4.0",
   "description": "Let Claude read selected wallet data, compare public quotes, check x402 status and propose a payment that only you can approve.",
-  "long_description": "Gero connects to this bridge on your own computer (127.0.0.1). Claude can read only what you allow, lock the wallet and, with permission, open Gero's login window. Optional quote requests send asset pairs, amounts and slippage to Nexus without a wallet address. Only you can choose a service and pay in Gero. Claude cannot sign or send anything: if you allow it to propose payments, each one waits for your approval in Gero or on your paired phone. Requires Chrome with Gero running and MCP access turned on in Gero (Agentic Wallet).",
+  "long_description": "Gero connects to this bridge on your own computer (127.0.0.1). Claude can read only what you allow, lock the wallet and, with permission, open Gero's login window. Optional quote requests send asset pairs, amounts and slippage to Nexus without a wallet address. To prepare a proposed payment, Gero sends the recipient, the amount and the wallet's own addresses and unspent outputs to Nexus before you answer. Only you can choose a service and pay in Gero. Claude cannot sign or send anything: if you allow it to propose payments, each one waits for your approval in Gero or on your paired phone. Requires Chrome with Gero running and MCP access turned on in Gero (Agentic Wallet).",
   "author": { "name": "A.D. Labs", "url": "https://gerowallet.io" },
   "homepage": "https://gerowallet.io",
   "license": "Apache-2.0",

@@ -1,7 +1,7 @@
 {
   "name": "@gerowallet/agent-bridge",
   "version": "0.4.0",
-  "description": "Lets an AI assistant on this computer read a Gero Wallet over MCP. Gero connects to it on 127.0.0.1; nothing is hosted. Read-only.",
+  "description": "Lets an AI assistant on this computer read a Gero Wallet over MCP and, if you allow it, propose payments that only you can approve in Gero. Gero connects to it on 127.0.0.1; nothing is hosted. The assistant cannot sign or send.",
   "license": "Apache-2.0",
   "author": "A.D. Labs (https://gerowallet.io)",
   "homepage": "https://github.com/Gero-Labs/gero-agent#readme",

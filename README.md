@@ -155,7 +155,14 @@ tab. They work with a Cardano wallet you open with a spending password.
   conversation.
 - **Swap quotes.** Gero sends the token pair, the amounts and the slippage to Gero's market data
   service. No wallet address goes with them.
-- **Nothing else.** The bridge listens only on `127.0.0.1` and talks only to the Gero extension.
+- **Payment requests.** When an assistant proposes a payment, Gero asks its own transaction
+  service to build it, as it does for a payment you start yourself. That request carries the
+  recipient, the amount, your change address and the unspent outputs the payment may use, with
+  their addresses. It is sent before you see the request, so also for one you then reject or
+  never answer. A request you approve on your phone goes to it through Gero's relay, as "Sign on
+  another device" does, and an approved payment goes to the network like any other.
+- **Nothing else.** The bridge itself listens only on `127.0.0.1` and talks only to the Gero
+  extension.
 
 ## Commands
 
