@@ -1,14 +1,18 @@
 # Gero bridge
 
-Connect an AI assistant on your computer to your [Gero Wallet](https://gerowallet.io), read-only.
+Connect an AI assistant on your computer to your [Gero Wallet](https://gerowallet.io). It reads what
+you allow, and it can propose a payment that only you can approve.
 
 With the bridge, an assistant such as Claude Desktop, Claude Code or Cursor can answer questions
 about your wallet: balance, tokens, history, a receive address and staking. It can also lock the
 wallet and, if you allow it, open Gero's own login window for you. Two optional permissions let it
 compare public swap quotes and read the status of an x402 payment.
 
-It **cannot** send, sign, swap, stake, export keys or change settings. The connection has no
-command for any of those, so nothing an assistant says can make Gero do one.
+It **cannot** sign or send anything, swap, stake, export keys or change settings. The connection has
+no command for any of those, so nothing an assistant says can make Gero do one. With a permission
+that is off until you turn it on, it can ask Gero to prepare one payment. Gero builds it, shows you
+the address and the amount, and nothing is sent unless you approve it in Gero or on your paired
+phone.
 
 The npm package is `@gerowallet/agent-bridge`.
 
@@ -111,6 +115,8 @@ You can change them or remove the pairing at any time.
 | `find_market_assets` | Trading intelligence (off by default) | Mainnet asset units and decimals for a ticker |
 | `compare_swap_quotes` | Trading intelligence (off by default) | Indicative mainnet routes, price impact and fees for up to three sell sizes. For research only: nothing is traded |
 | `get_x402_status` | x402 offers and payment status (off by default) | Service host, price, expiry and the status of your latest payment. Preprod only |
+| `propose_send` | Propose payments (off by default) | Asks Gero to prepare one ADA payment to one address. You approve or reject it in Gero or on your paired phone |
+| `get_proposal_status` | Propose payments (off by default) | Whether the payment waits for you, was sent, confirmed, rejected or expired, and its transaction id once sent |
 | `lock_wallet` | always on | Locks the wallet |
 | `request_unlock` | Ask me to unlock (off by default) | Opens Gero's login window. You type the password there; the assistant never sees it |
 
@@ -124,6 +130,21 @@ refused for 10 minutes.
 Agentic Wallet you can check such a service and pay it yourself, on Preprod, within the purchase
 limit you set there if you set one. The assistant can read the status only. It cannot choose a
 service, pay, fetch what you bought or see a payment proof.
+
+### Payments you approve
+
+Payment proposals are being rolled out: your Gero has them when Agentic Wallet shows a Payments
+tab. They work with a Cardano wallet you open with a spending password.
+
+- The assistant gives Gero an address and an amount, never a transaction. Gero builds the payment
+  and shows you the full address, the amount and the fee, marked as an assistant's request.
+- You approve with your spending password in Gero, or on your phone if you use remote signing.
+  You have about ten minutes; after a rejection the assistant must wait before it can ask again.
+- Gero has no built-in limit. On the Payments tab you can set the most per payment, the most per
+  24 hours and a list of allowed recipients. The assistant is not told your limits.
+- A second permission sends the request straight to your phone. Your phone then shows it as
+  coming from your computer: it does not say that an assistant asked, and it shortens the
+  address. You still approve each request.
 
 ## What leaves your computer
 
@@ -171,6 +192,9 @@ only by you.
 | `NETWORK_NOT_ALLOWED` | Gero serves Cardano Mainnet and Preprod wallets; `get_x402_status` works on Preprod only |
 | `SCOPE_DENIED` | Allow it for this pairing in Gero's Agentic Wallet, under Paired apps |
 | `RATE_LIMITED` | Wait a minute |
+| `NOT_AVAILABLE` | Your Gero has no payment proposals yet |
+| `OWNER_LIMIT` | Your own limits on the Payments tab do not allow this payment |
+| `PROPOSAL_PENDING`, `PROPOSAL_COOLDOWN` | One request is still open, or you rejected or left one unanswered: the assistant can ask again in ten minutes |
 
 In Gero, "The bridge could not prove this pairing" means the bridge on that port holds another
 code. Remove the pairing and pair again.
