@@ -134,11 +134,13 @@ service, pay, fetch what you bought or see a payment proof.
 ### Payments you approve
 
 Payment proposals are being rolled out: your Gero has them when Agentic Wallet shows a Payments
-tab. They work with a Cardano wallet you open with a spending password.
+tab. They work with a Cardano wallet you open with a spending password or a passkey. A passkey
+wallet approves on your phone, so pair it first under Remote signing in Gero.
 
 - The assistant gives Gero an address and an amount, never a transaction. Gero builds the payment
   and shows you the full address, the amount and the fee, marked as an assistant's request.
 - You approve with your spending password in Gero, or on your phone if you use remote signing.
+  A passkey wallet has no spending password, so its requests are approved on your phone.
   You have about ten minutes; after a rejection the assistant must wait before it can ask again.
 - Gero has no built-in limit. On the Payments tab you can set the most per payment, the most per
   24 hours and a list of allowed recipients. The assistant is not told your limits.

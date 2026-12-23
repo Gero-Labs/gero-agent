@@ -33,7 +33,7 @@ export const ERROR_HINTS: Readonly<Record<AgentErrorCode, string>> = {
   UNLOCK_PENDING: 'Gero is already showing a login window for another assistant.',
   UNLOCK_COOLDOWN: 'The person recently declined, or this assistant locked the wallet itself. Do not ask again for a few minutes.',
   NOT_AVAILABLE: 'Payment proposals are not available in this Gero. Tell the person; there is nothing to retry.',
-  WALLET_NOT_SUPPORTED: 'The open wallet cannot approve a proposed payment yet (a hardware or PassKey wallet). The person can send it themselves in Gero.',
+  WALLET_NOT_SUPPORTED: 'The open wallet cannot approve a proposed payment yet: it is a hardware wallet, or a passkey wallet with no phone paired for remote signing. The person can send it themselves in Gero, or pair their phone under Remote signing in Gero and ask again.',
   BAD_RECIPIENT: 'That is not an address Gero can pay on the open wallet\'s network. Check it with the person, character by character; do not guess or fix it yourself.',
   AMOUNT_TOO_SMALL: 'The amount is below the least the network lets an address hold. Ask the person for a larger amount.',
   INSUFFICIENT_FUNDS: 'The wallet cannot cover this amount and the network fee. get_balance shows what is spendable.',
