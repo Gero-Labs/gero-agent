@@ -142,9 +142,12 @@ tab. They work with a Cardano wallet you open with a spending password.
   You have about ten minutes; after a rejection the assistant must wait before it can ask again.
 - Gero has no built-in limit. On the Payments tab you can set the most per payment, the most per
   24 hours and a list of allowed recipients. The assistant is not told your limits.
-- A second permission sends the request straight to your phone. Your phone then shows it as
-  coming from your computer: it does not say that an assistant asked, and it shortens the
-  address. You still approve each request.
+- A second permission sends a request straight to your phone when it is for an address on your
+  list of allowed recipients; any other opens in Gero first. Your phone shows it as coming from
+  your computer: it does not say that an assistant asked, and it shortens the address. You still
+  approve each request.
+- Locking Gero, switching MCP access off or taking the permission away ends a request that is
+  still waiting.
 
 ## What leaves your computer
 
@@ -194,7 +197,7 @@ only by you.
 | `RATE_LIMITED` | Wait a minute |
 | `NOT_AVAILABLE` | Your Gero has no payment proposals yet |
 | `OWNER_LIMIT` | Your own limits on the Payments tab do not allow this payment |
-| `PROPOSAL_PENDING`, `PROPOSAL_COOLDOWN` | One request is still open, or you rejected or left one unanswered: the assistant can ask again in ten minutes |
+| `PROPOSAL_PENDING`, `PROPOSAL_COOLDOWN` | One request is still open, or the assistant must wait: a minute after you approved one, ten minutes after you rejected one, left one unanswered, or your limits refused one |
 
 In Gero, "The bridge could not prove this pairing" means the bridge on that port holds another
 code. Remove the pairing and pair again.

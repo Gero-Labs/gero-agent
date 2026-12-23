@@ -39,8 +39,8 @@ export const ERROR_HINTS: Readonly<Record<AgentErrorCode, string>> = {
   INSUFFICIENT_FUNDS: 'The wallet cannot cover this amount and the network fee. get_balance shows what is spendable.',
   OWNER_LIMIT: 'The person\'s own settings in Gero do not allow this payment. Tell them so. Do not try other amounts or addresses to find out what is allowed.',
   PROPOSAL_PENDING: 'An earlier proposal of yours still waits for the person, or its outcome is not known yet. Read it with get_proposal_status; do not propose another.',
-  PROPOSAL_COOLDOWN: 'The person rejected your last proposal or left it unanswered. Do not ask again for ten minutes, and tell them why you are waiting.',
-  BUILD_FAILED: 'Gero could not prepare the payment now (the wallet may be syncing). Try once more in a minute, then tell the person.',
+  PROPOSAL_COOLDOWN: 'Gero makes this pairing wait before it may propose again: a minute after an approval, ten minutes after a rejection, an unanswered request, or a payment the person\'s settings did not allow. Do not ask again until then, and tell the person why you are waiting.',
+  BUILD_FAILED: 'Gero could not prepare the payment (the wallet may be syncing, or it cannot cover the amount). Tell the person; if you get PROPOSAL_COOLDOWN next, wait before trying again.',
   NO_PROPOSAL: 'Gero has no proposal of yours with that id.',
   INTERNAL: 'Gero could not answer. Try again later.',
 };
