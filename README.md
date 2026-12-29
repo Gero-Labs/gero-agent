@@ -206,7 +206,7 @@ only by you.
 | `RATE_LIMITED` | Wait a minute |
 | `NOT_AVAILABLE` | Your Gero has no payment proposals yet |
 | `OWNER_LIMIT` | Your own limits on the Payments tab do not allow this payment |
-| `PROPOSAL_PENDING`, `PROPOSAL_COOLDOWN` | One request is still open, or the assistant must wait: a minute after you approved one, ten minutes after you rejected one, left one unanswered, or your limits refused one |
+| `PROPOSAL_PENDING`, `PROPOSAL_COOLDOWN` | One request is still open, or the assistant must wait: a minute after you approved one, left one unanswered or rejected one; ten minutes after you rejected two in a row, or your limits refused one |
 
 In Gero, "The bridge could not prove this pairing" means the bridge on that port holds another
 code. Remove the pairing and pair again.

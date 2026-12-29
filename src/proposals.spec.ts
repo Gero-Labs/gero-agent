@@ -115,6 +115,16 @@ describe('proposals', () => {
     expect(ERROR_HINTS.PROPOSAL_COOLDOWN).toMatch(/do not ask again/i);
   });
 
+  // The assistant is told how long Gero makes it wait, so it can tell the person and try again
+  // at the right time: a minute in the ordinary cases, ten only where Gero holds an app back.
+  it('names the waits as Gero applies them', () => {
+    const hint = ERROR_HINTS.PROPOSAL_COOLDOWN;
+    expect(hint).toMatch(/a minute after an approval, after a request nobody answered, or after one rejection/);
+    expect(hint).toMatch(/ten minutes after a second rejection in a row/);
+    expect(hint).toMatch(/ten minutes .*a payment the person's settings did not allow/);
+    expect(hint).not.toMatch(/ten minutes after a rejection, an unanswered request/);
+  });
+
   it('lists the tools where people read about the package, and no longer calls it read-only', () => {
     const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
     const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url), 'utf8')) as { tools: Array<{ name: string }>; description: string; long_description: string };
