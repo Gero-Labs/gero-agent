@@ -119,9 +119,9 @@ describe('proposals', () => {
   // at the right time: a minute in the ordinary cases, ten only where Gero holds an app back.
   it('names the waits as Gero applies them', () => {
     const hint = ERROR_HINTS.PROPOSAL_COOLDOWN;
-    expect(hint).toMatch(/a minute after an approval, after a request nobody answered, or after one rejection/);
-    expect(hint).toMatch(/ten minutes after a second rejection in a row/);
-    expect(hint).toMatch(/ten minutes .*a payment the person's settings did not allow/);
+    expect(hint).toMatch(/a minute after an approval, after a request nobody answered, or after a rejection;/);
+    expect(hint).toMatch(/ten minutes only after a payment the person's settings did not allow, or one Gero could not prepare/);
+    expect(hint).not.toMatch(/second rejection|in a row|one rejection/);
     expect(hint).not.toMatch(/ten minutes after a rejection, an unanswered request/);
   });
 
